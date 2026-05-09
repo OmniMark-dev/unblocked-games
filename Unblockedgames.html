@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Classroom</title>
+    <link rel="icon" href="https://ssl.gstatic.com/classroom/favicon.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0a1a;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* PANIC BUTTON */
+        #panicBtn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #ff1744;
+            border: none;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 28px;
+            cursor: pointer;
+            z-index: 9999;
+            box-shadow: 0 0 20px rgba(255,23,68,0.5);
+            transition: all 0.3s;
+            animation: pulse 2s infinite;
+        }
+        #panicBtn:hover {
+            transform: scale(1.15);
+            box-shadow: 0 0 40px rgba(255,23,68,0.8);
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 10px rgba(255,23,68,0.4); }
+            50% { box-shadow: 0 0 25px rgba(255,23,68,0.7); }
+            100% { box-shadow: 0 0 10px rgba(255,23,68,0.4); }
+        }
+        .panic-tooltip {
+            position: fixed;
+            bottom: 85px;
+            right: 15px;
+            background: #222;
+            color: #ff1744;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            z-index: 9999;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        #panicBtn:hover + .panic-tooltip {
+            opacity: 1;
+        }
+
+        /* HEADER */
+        header {
+            background: linear-gradient(135deg, #0d0d2b, #1a1a3e);
+            padding: 12px 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #0f8;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .logo span { color: #0f8; }
+        .logo small { color: #555; font-size: 12px; }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .game-count {
+            color: #0f8;
+            font-size: 14px;
+            background: rgba(0,255,136,0.1);
+            padding: 5px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(0,255,136,0.3);
+        }
+
+        /* SEARCH */
+        .search-section {
+            background: linear-gradient(180deg, #0d0d2b, #0a0a1a);
+            padding: 25px;
+            text-align: center;
+        }
+        .search-box {
+            display: inline-flex;
+            align-items: center;
+            background: #16213e;
+            border: 2px solid #0f8;
+            border-radius: 50px;
+            padding: 8px 20px;
+            width: 500px;
+            max-width: 95%;
+        }
+        .search-box span { font-size: 18px; margin-right: 10px; }
+        .search-box input {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            width: 100%;
+        }
+        .search-box input::placeholder { color: #555; }
+
+        /* CATEGORIES */
+        .categories {
+            display: flex;
+            gap: 8px;
+            padding: 12px 25px;
+            overflow-x: auto;
+            background: #0d0d1f;
+            border-bottom: 1px solid #1a1a3e;
+            flex-wrap: nowrap;
+        }
+        .categories::-webkit-scrollbar { height: 4px; }
+        .categories::-webkit-scrollbar-thumb { background: #0f8; border-radius: 4px; }
+        .cat-btn {
+            background: #16213e;
+            border: 1px solid #1a1a4e;
+            color: #aaa;
+            padding: 6px 16px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 13px;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+        .cat-btn:hover, .cat-btn.active {
+            background: #0f8;
+            color: #000;
+            border-color: #0f8;
+        }
+
+        /* GAME GRID */
+        .section-title {
+            font-size: 20px;
+            color: #0f8;
+            padding: 20px 25px 8px;
+        }
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+            gap: 15px;
+            padding: 10px 25px 30px;
+        }
+        .game-card {
+            background: #16213e;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid #1a1a3e;
+            position: relative;
+        }
+        .game-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(0,255,136,0.2);
+            border-color: #0f8;
+        }
+        .game-thumb {
+            width: 100%;
+            height: 110px;
+            object-fit: cover;
+            background: #0a0a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 45px;
+        }
+        .game-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .game-info {
+            padding: 8px 10px;
+        }
+        .game-name {
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .game-cat {
+            font-size: 11px;
+            color: #0f8;
+            margin-top: 2px;
+        }
+        .play-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 110px;
+            background: rgba(0,255,136,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: 0.3s;
+        }
+        .play-overlay span {
+            background: #0f8;
+            color: #000;
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .game-card:hover .play-overlay { opacity: 1; }
+
+        /* GAME MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #000;
+            z-index: 1000;
+            flex-direction: column;
+        }
+        .modal.open { display: flex; }
+        .modal-header {
+            background: #1a1a2e;
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #0f8;
+        }
+        .modal-title {
+            color: #0f8;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .modal-btns { display: flex; gap: 8px; }
+        .m-btn {
+            background: #16213e;
+            border: 1px solid #0f8;
+            color: #0f8;
+            padding: 5px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.3s;
+        }
+        .m-btn:hover { background: #0f8; color: #000; }
+        .m-btn.close { border-color: #f55; color: #f55; }
+        .m-btn.close:hover { background: #f55; color: #fff; }
+        .game-frame {
+            flex: 1;
+            width: 100%;
+            border: none;
+        }
+
+        /* NO RESULTS */
+        .no-results {
+            grid-column: 1/-1;
+            text-align: center;
+            color: #555;
+            font-size: 18px;
+            padding: 50px;
+            display: none;
+        }
+
+        /* FOOTER */
+        footer {
+            background: #0d0d1f;
+            text-align: center;
+            padding: 15px;
+            color: #333;
+            font-size: 13px;
+            border-top: 1px solid #1a1a3e;
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a1a; }
+        ::-webkit-scrollbar-thumb { background: #0f8; border-radius: 4px; }
+
+        @media (max-width: 600px) {
+            .game-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                gap: 10px;
+            }
+            .game-thumb { height: 85px; font-size: 35px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- PANIC BUTTON -->
+<button id="panicBtn" onclick="panic()">🚨</button>
+<div class="panic-tooltip">ESC or Click = Google Classroom</div>
+
+<!-- HEADER -->
+<header>
+    <div class="logo">
+        🎮 <span>Unblocked</span>Games <small>v3.0</small>
+    </div>
+    <div class="header-right">
+        <div class="game-count" id="gameCount">0 Games</div>
+    </div>
+</header>
+
+<!-- SEARCH -->
+<div class="search-section">
+    <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Search 100+ games..." oninput="filterGames()">
+    </div>
+</div>
+
+<!-- CATEGORIES -->
+<div class="categories" id="catBar">
+    <button class="cat-btn active" onclick="filterCat('all',this)">🎮 All</button>
+    <button class="cat-btn" onclick="filterCat('action',this)">⚔️ Action</button>
+    <button class="cat-btn" onclick="filterCat('racing',this)">🏎️ Racing</button>
+    <button class="cat-btn" onclick="filterCat('puzzle',this)">🧩 Puzzle</button>
+    <button class="cat-btn" onclick="filterCat('io',this)">🌐 IO</button>
+    <button class="cat-btn" onclick="filterCat('sports',this)">⚽ Sports</button>
+    <button class="cat-btn" onclick="filterCat('adventure',this)">🗺️ Adventure</button>
+    <button class="cat-btn" onclick="filterCat('classic',this)">👾 Classic</button>
+    <button class="cat-btn" onclick="filterCat('shooter',this)">🔫 Shooter</button>
+    <button class="cat-btn" onclick="filterCat('strategy',this)">♟️ Strategy</button>
+</div>
+
+<!-- GRID -->
+<div class="section-title" id="sectionTitle">🔥 All Games</div>
+<div class="game-grid" id="gameGrid">
+    <div class="no-results" id="noResults">😢 No games found</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+    <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Game</div>
+        <div class="modal-btns">
+            <button class="m-btn" onclick="fullscreen()">⛶ Fullscreen</button>
+            <button class="m-btn close" onclick="closeGame()">✕ Close</button>
+        </div>
+    </div>
+    <iframe class="game-frame" id="gameFrame" src="" allowfullscreen allow="fullscreen;autoplay"></iframe>
+</div>
+
+<!-- FOOTER -->
+<footer>🎮 Unblocked Games • Press ESC for panic button</footer>
+
+<script>
+// ========================================
+//  🎮 100 GAMES LIST
+//  Replace URLs with working game URLs
+// ========================================
+
+const games = [
+    // ACTION
+    { name: "Slope", emoji: "🟢", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/94945631804e16c1b3e069b1e41a9f5c.png", cat: "action", url: "https://slope-game.github.io/" },
+    { name: "Run 3", emoji: "🏃", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/8cac07392823121b11a54e60ae10a26e.png", cat: "action", url: "https://run3.io" },
+    { name: "Subway Surfers", emoji: "🛹", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/f51f9f4ec1e2e481dcad4cdeab2816a4.png", cat: "action", url: "https://subway-surfers.me" },
+    { name: "Temple Run 2", emoji: "🏛️", img: "https://play-lh.googleusercontent.com/wGx-eL_nOj3wC9Q24jGBwjEbqYOLOY3mB9BWDk6hLkOuGdBPgPqZl_VGbMUFNoanzQ", cat: "action", url: "https://poki.com/en/g/temple-run-2" },
+    { name: "Crossy Road", emoji: "🐔", img: "https://play-lh.googleusercontent.com/t-7tZxQcBFOLFnvMXhJGUOXl8nVBJOHbFBR4MFBbkPBg9gfCLBsViVlxfaBRDdScRew", cat: "action", url: "https://crossyroad.com" },
+    { name: "Geometry Dash", emoji: "🔷", img: "https://play-lh.googleusercontent.com/2VSN01AlrMCslhRuCF8VDJBz0IClCf_VBoLGzgGaDGLEMHRJRElx0t2Iqfkp3FJiKx0", cat: "action", url: "https://geometrydash.io" },
+    { name: "Vex 5", emoji: "🤸", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/3c4be2ef0273e9d098a399b8e9e4cc78.png", cat: "action", url: "https://poki.com/en/g/vex-5" },
+    { name: "Vex 6", emoji: "🤸", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/ee14e7a5da5c7e9b3cc35050cf7b9b3f.png", cat: "action", url: "https://poki.com/en/g/vex-6" },
+    { name: "Bob The Robber", emoji: "🦹", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/7abe0b8b06c63f0b06ab31ee92f65e95.png", cat: "action", url: "https://poki.com/en/g/bob-the-robber" },
+    { name: "Stickman Hook", emoji: "🪝", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/cc23f98fcac0b8aef7e3d34e177d2a1b.png", cat: "action", url: "https://poki.com/en/g/stickman-hook" },
+
+    // RACING
+    { name: "Moto X3M", emoji: "🏍️", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/0ac786f5837cee8e2e2a965c6b1e1229.png", cat: "racing", url: "https://poki.com/en/g/moto-x3m" },
+    { name: "Moto X3M 2", emoji: "🏍️", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/cf58c7d5d8b5d8f10deae69e21abb91a.png", cat: "racing", url: "https://poki.com/en/g/moto-x3m-2" },
+    { name: "Drift Boss", emoji: "🚗", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/f4b6e6c1cac7e43c43ad94543bfe8a72.png", cat: "racing", url: "https://poki.com/en/g/drift-boss" },
+    { name: "Drive Mad", emoji: "🚙", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/0ccb12523ee23c0854b68cb83c0773db.png", cat: "racing", url: "https://poki.com/en/g/drive-mad" },
+    { name: "Hill Climb Racing", emoji: "🚜", img: "https://play-lh.googleusercontent.com/F4wTtBHMWfI2fYDjgNUw5MBVX4uNFGbDsVqWGI6IJGK_uhHOXg7zuwhaDLZXMJUKlQ", cat: "racing", url: "https://poki.com/en/g/hill-climb-racing" },
+    { name: "Racing Limits", emoji: "🏎️", img: "https://play-lh.googleusercontent.com/Mx52O1WXuqLEH2Jl-IhZfMMm9x_E0lDKSb1mzGYqVN9f7WkC8ZxKf-cePj-SXkTug", cat: "racing", url: "https://poki.com/en/g/racing-limits" },
+    { name: "Smash Karts", emoji: "🏁", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/a34e37fed6184d79b0bf0142e19d5fa8.png", cat: "racing", url: "https://smashkarts.io" },
+    { name: "City Car Driving", emoji: "🚘", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/87abe98b6eccb99a6f39f7e254e0b7a9.png", cat: "racing", url: "https://poki.com/en/g/city-car-driving-simulator" },
+    { name: "Death Chase", emoji: "💀", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/c77af06ff36cc2f1f32b47c8db19dada.png", cat: "racing", url: "https://poki.com/en/g/death-chase" },
+    { name: "Burnout Drift", emoji: "🔥", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/f3eb6e2c59a5cb7c29c0e0b0bf6b8b56.png", cat: "racing", url: "https://poki.com/en/g/burnout-drift" },
+
+    // PUZZLE
+    { name: "2048", emoji: "🔢", img: "https://play-lh.googleusercontent.com/Xgk0WBjfDkp0ZI8c_hMi2O8JOIzJzI1sVIB4hgLV9mFRe_D-VfMH_0P4FwYKkZ23so", cat: "puzzle", url: "https://play2048.co" },
+    { name: "Tetris", emoji: "🟦", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Typical_Tetris_Game.svg/220px-Typical_Tetris_Game.svg.png", cat: "puzzle", url: "https://tetris.com/play-tetris" },
+    { name: "Wordle", emoji: "📝", img: "https://www.nytimes.com/games-assets/v2/metadata/wordle-og-image.png", cat: "puzzle", url: "https://www.nytimes.com/games/wordle/index.html" },
+    { name: "Sudoku", emoji: "9️⃣", img: "https://play-lh.googleusercontent.com/MRr_dYw7o3I-Q0xhFC5ypHJWL7XTJLO7-MQ-swd9djq4b6R1YsXUzR4BNOFmhNqJfw", cat: "puzzle", url: "https://sudoku.com" },
+    { name: "Chess", emoji: "♟️", img: "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/SamCopeland/phpmeXx6V.png", cat: "puzzle", url: "https://chess.com/play" },
+    { name: "Fireboy & Watergirl", emoji: "🔥💧", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/caf327ca8e0c46b2c4daa7ee3d3b7e7e.png", cat: "puzzle", url: "https://poki.com/en/g/fireboy-and-watergirl-forest-temple" },
+    { name: "Cut The Rope", emoji: "✂️", img: "https://play-lh.googleusercontent.com/u_JA5M6K-jJG5FVvJfMVZyIN0QxZsLJu_cMGMRiDnCz7TaEQbh5e9k-5CMtHNqbJ0g", cat: "puzzle", url: "https://poki.com/en/g/cut-the-rope" },
+    { name: "Candy Crush", emoji: "🍬", img: "https://play-lh.googleusercontent.com/QD-cfoihlNH66PB6MjALrUVD6X2qi0P1T8L0KxBp_3LF0X5kJHBYG7B2aUpblFwAOA", cat: "puzzle", url: "https://poki.com/en/g/candy-crush" },
+    { name: "Mahjong", emoji: "🀄", img: "https://play-lh.googleusercontent.com/d1G6s5ybZokvDfMrWFVRzAFY_qx3OSf9d1VpT-s1Lvi8m3YS_vb0tF7LqkXR1cmFPQ", cat: "puzzle", url: "https://poki.com/en/g/mahjong" },
+    { name: "Minesweeper", emoji: "💣", img: "https://play-lh.googleusercontent.com/5P3GlTkGC-sTPjKc-9CiSYcPgJrUGmLLRR3sPjMz8JoR3MmDqKyccHPJlMrZfMCAJBk", cat: "puzzle", url: "https://minesweeper.online" },
+
+    // IO GAMES
+    { name: "Agar.io", emoji: "⚪", img: "https://play-lh.googleusercontent.com/d_TJqjXHcRy7kPK5_Rq0-73CEOB8kx-WGMjJKy27J3PnXyqeAN4-xV7JhP_nCm3Dfw", cat: "io", url: "https://agar.io" },
+    { name: "Slither.io", emoji: "🐍", img: "https://play-lh.googleusercontent.com/c71PmaDy7jGjS0s7eRgFGg0wD7FJMwi9GNOmq1aMpYSC_VaSM0FEV88Sk3rPJCHa4g", cat: "io", url: "https://slither.io" },
+    { name: "Paper.io 2", emoji: "📄", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/04396c4f5e7b9e8b77b8b2c88cb76fcc.png", cat: "io", url: "https://paper-io.com" },
+    { name: "Diep.io", emoji: "🔵", img: "https://play-lh.googleusercontent.com/J0Jj_FQJz_HEFVr5q-e5M8CkTDVqDi7LBp8H6Ynv2sN-Vvv-QBLQxJhVN-PYcSrTg", cat: "io", url: "https://diep.io" },
+    { name: "Surviv.io", emoji: "🎯", img: "https://surviv.io/img/surviv_title.png", cat: "io", url: "https://surviv.io" },
+    { name: "Krunker.io", emoji: "🔫", img: "https://krunker.io/img/krunker_logo.png", cat: "io", url: "https://krunker.io" },
+    { name: "Hole.io", emoji: "🕳️", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/0e7f0c3a4d54a3c5b64c50d2a4b1c22f.png", cat: "io", url: "https://hole-io.com" },
+    { name: "Shell Shockers", emoji: "🥚", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/9b83a3b8e5d28dbfb4e14befc156c2dd.png", cat: "io", url: "https://shellshock.io" },
+    { name: "Wormate.io", emoji: "🪱", img: "https://play-lh.googleusercontent.com/c1hU3iSrN_BXhYdj3HCPxm1qfH7DdmfhvDz7bGHzJOqf6BI4eSZPvCVFaI7Gh7YEUQ", cat: "io", url: "https://wormate.io" },
+    { name: "Zombs Royale", emoji: "🧟", img: "https://play-lh.googleusercontent.com/gvx-h5t1uZx-S6f7iFAKg6rUfP0K7fBCKJvQw5_6LnYdPuNJqZkqk_FxJOoB_KbVyzo", cat: "io", url: "https://zombsroyale.io" },
+
+    // SPORTS
+    { name: "Basketball Stars", emoji: "🏀", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/d73f2ad7f52c8b1b5e8a9bb98a08c68c.png", cat: "sports", url: "https://poki.com/en/g/basketball-stars" },
+    { name: "Soccer Random", emoji: "⚽", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/a7f45e4e8a8b8ce5ee6f5d7f0dce1d47.png", cat: "sports", url: "https://poki.com/en/g/soccer-random" },
+    { name: "Boxing Random", emoji: "🥊", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/8dd12f22e9c4c33c6de0c83c69c0c3b5.png", cat: "sports", url: "https://poki.com/en/g/boxing-random" },
+    { name: "Volley Random", emoji: "🏐", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6.png", cat: "sports", url: "https://poki.com/en/g/volley-random" },
+    { name: "Football Legends", emoji: "🏈", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6.png", cat: "sports", url: "https://poki.com/en/g/football-legends" },
+    { name: "Table Tennis", emoji: "🏓", img: "https://play-lh.googleusercontent.com/UDoC6Usd7IQp9HrQwDZ5wvhjzYBIj_TA4fqkNxlxOlj9d4r1kNqr8sU82y_vlO-K-A", cat: "sports", url: "https://poki.com/en/g/table-tennis-world-tour" },
+    { name: "Badminton", emoji: "🏸", img: "https://play-lh.googleusercontent.com/HwPgqOv6Uo7L7vkAKJdQJ7YAq0T3ufOwE-F1OOeJLY_R4oFVR9tFiD_gP5a0c6h_A", cat: "sports", url: "https://poki.com/en/g/badminton" },
+    { name: "Mini Golf", emoji: "⛳", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7.png", cat: "sports", url: "https://poki.com/en/g/mini-golf" },
+    { name: "Cricket", emoji: "🏏", img: "https://play-lh.googleusercontent.com/QKSpM8dH0bHFPV6-0PNHh-v3Fd0AOa9qBJ_HKcSBzrZQbJZclLHwNUBH0xCMbtxNRQ", cat: "sports", url: "https://poki.com/en/g/cricket" },
+    { name: "Pool", emoji: "🎱", img: "https://play-lh.googleusercontent.com/dHp6DpO-v2W3LPm7MDJM8rHgJjXxbz6BCBFDzFrWKkQtEOXnNPZ1WT6pmGU3ddVvXg", cat: "sports", url: "https://poki.com/en/g/8-ball-pool" },
+
+    // ADVENTURE
+    { name: "Minecraft Classic", emoji: "⛏️", img: "https://play-lh.googleusercontent.com/VSwHQjcAttxsLE47RuS4PqpC4LT7lCoSjE7Hx5AW_yCxtDvcnsHHvm5CTuL5Ccnnjmg", cat: "adventure", url: "https://classic.minecraft.net" },
+    { name: "Among Us", emoji: "🚀", img: "https://play-lh.googleusercontent.com/8ddjqpOYqMUoeEPdFO0M6JpGS8hYkJCoGlYNGOzEP-7O4Lfc-FYELVlXJHe4Ug1RYQ", cat: "adventure", url: "https://poki.com/en/g/among-us" },
+    { name: "Tomb Of The Mask", emoji: "💀", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/dc7a1ee85a6a6e27ea8aa9e8b26afde7.png", cat: "adventure", url: "https://poki.com/en/g/tomb-of-the-mask" },
+    { name: "Granny", emoji: "👵", img: "https://play-lh.googleusercontent.com/eMXx3nr55CScPpMGb7TlQeDKZMIH37MU_kLdL9HYSsmSETj3MqjHPav02nnr7GLh8EM", cat: "adventure", url: "https://poki.com/en/g/granny" },
+    { name: "Five Nights", emoji: "🐻", img: "https://play-lh.googleusercontent.com/B7SUJAf4Smq_t0i8E-9CMr8QGI-6dXAl1MZIc7hMCo-1CO7gE7Ds4fH1s8fQ4fjECg", cat: "adventure", url: "https://poki.com/en/g/five-nights-at-freddys" },
+    { name: "Idle Breakout", emoji: "🧱", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/5b71d1b37e5cdb1ee3bb09c6fd1e2e0b.png", cat: "adventure", url: "https://poki.com/en/g/idle-breakout" },
+    { name: "Cookie Clicker", emoji: "🍪", img: "https://orteil.dashnet.org/cookieclicker/img/favicon.ico", cat: "adventure", url: "https://orteil.dashnet.org/cookieclicker/" },
+    { name: "Duck Life", emoji: "🦆", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/06f7dcf7b40d57db2ce9f6b7c5d53177.png", cat: "adventure", url: "https://poki.com/en/g/duck-life" },
+    { name: "Papa's Pizzeria", emoji: "🍕", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/55f64c95bb62dfcc3c39f00bc4f5f28d.png", cat: "adventure", url: "https://poki.com/en/g/papas-pizzeria" },
+    { name: "Tiny Fishing", emoji: "🐟", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/bfcb7d0a4fa3e9f73d7e59dd9bf7e30b.png", cat: "adventure", url: "https://poki.com/en/g/tiny-fishing" },
+
+    // CLASSIC
+    { name: "Snake", emoji: "🐍", img: "https://www.google.com/logos/fnbx/snake_arcade/v17/snake_arcade.png", cat: "classic", url: "https://www.google.com/fbx?fbx=snake_arcade" },
+    { name: "Pac-Man", emoji: "🟡", img: "https://upload.wikimedia.org/wikipedia/commons/4/49/Pacman.svg", cat: "classic", url: "https://www.google.com/logos/2010/pacman10-i.html" },
+    { name: "Flappy Bird", emoji: "🐦", img: "https://upload.wikimedia.org/wikipedia/en/0/0a/Flappy_Bird_icon.png", cat: "classic", url: "https://flappybird.io" },
+    { name: "Dino Game", emoji: "🦕", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Chromium_T-Rex-error-offline.svg/220px-Chromium_T-Rex-error-offline.svg.png", cat: "classic", url: "chrome://dino" },
+    { name: "Space Invaders", emoji: "👾", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Space_invaders_pixel.svg/180px-Space_invaders_pixel.svg.png", cat: "classic", url: "https://freeinvaders.org" },
+    { name: "Pong", emoji: "🏓", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Pong.png/220px-Pong.png", cat: "classic", url: "https://poki.com/en/g/pong" },
+    { name: "Brick Breaker", emoji: "🧱", img: "https://play-lh.googleusercontent.com/DQg7j9gxMcEVFnTBoREqFAH6FWjJz7BUAyq4eHLnq4v0n-RL0d6SIQR2-JU_EhPEuA", cat: "classic", url: "https://poki.com/en/g/brick-breaker" },
+    { name: "Solitaire", emoji: "🃏", img: "https://play-lh.googleusercontent.com/zIlJj4yMkJVYGrcxm6rfQiVzfVzp3ZVRgS_wfTLkYLuSW8z2eJKVKqLJJNMVw_KI-g", cat: "classic", url: "https://solitaire.io" },
+    { name: "Pinball", emoji: "🎰", img: "https://play-lh.googleusercontent.com/s67_z3cQJSV5KvMF0kVbS_3-CIJ_bG4MJwVaRPYQnMxZiZY8BjZWI_vLxQBBpqcQKds", cat: "classic", url: "https://poki.com/en/g/pinball" },
+    { name: "Connect 4", emoji: "🔴", img: "https://play-lh.googleusercontent.com/Xc_JQ9bqCRgKgj0f2v3VIlOL8JxVJ99wQVJ1f2LHJaRMKSQh0AAFTA2_E6q3QRYH0Q", cat: "classic", url: "https://poki.com/en/g/connect-4" },
+
+    // SHOOTER
+    { name: "1v1 LOL", emoji: "🏗️", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/fae5c10db9be6ebbbe0f8b8e5c3cf3fa.png", cat: "shooter", url: "https://1v1.lol" },
+    { name: "Bullet Force", emoji: "🔫", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/6c6f60edbd32c25ee54b9c07ff6d2e4e.png", cat: "shooter", url: "https://poki.com/en/g/bullet-force" },
+    { name: "Ev.io", emoji: "⚡", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/77b7cb7d3e024dda2e4de9c6cecc8dc5.png", cat: "shooter", url: "https://ev.io" },
+    { name: "Pixel Gun", emoji: "🔫", img: "https://play-lh.googleusercontent.com/U1Pp7vDwkGymf-7u1fB-VqT_pQS8YVQV4knIlE6XJlZqF7kDfR_j_s9rGRYeOCww5A", cat: "shooter", url: "https://poki.com/en/g/pixel-gun" },
+    { name: "Narrow One", emoji: "🏹", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/5c53bfc19ae26ff6c1834ec1faa5cac3.png", cat: "shooter", url: "https://poki.com/en/g/narrow-one" },
+    { name: "War Brokers", emoji: "💥", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/8e3ecc7a60d5ee88cf0d0e01c89a4a5d.png", cat: "shooter", url: "https://warbrokers.io" },
+    { name: "Shooting Games", emoji: "🎯", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0.png", cat: "shooter", url: "https://poki.com/en/g/stickman-archer" },
+    { name: "Getaway Shootout", emoji: "🏃", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/ee6da27f6fe8c70b1e08c61dd0a8ef78.png", cat: "shooter", url: "https://poki.com/en/g/getaway-shootout" },
+    { name: "Stick Merge", emoji: "🤺", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6.png", cat: "shooter", url: "https://poki.com/en/g/stick-merge" },
+    { name: "Zombie Survival", emoji: "🧟", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7.png", cat: "shooter", url: "https://poki.com/en/g/zombie-survival" },
+
+    // STRATEGY
+    { name: "Bloons TD", emoji: "🎈", img: "https://play-lh.googleusercontent.com/MXaOZWJm1v1WE0QQjwRnNLPAMYAFz0g0v7IYrqsOnnWgDuA7OGjA1BYEjR7A6KN_Ag", cat: "strategy", url: "https://poki.com/en/g/bloons-tower-defense" },
+    { name: "Tower Defense", emoji: "🏰", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8.png", cat: "strategy", url: "https://poki.com/en/g/tower-defense" },
+    { name: "Checkers", emoji: "🟤", img: "https://play-lh.googleusercontent.com/q3V7mKmgYXElAQh3q7d_H5CfIZJv_Lhj7S6c5vl8dDqVJZmQmOqPt5lK_u7VKOxvwQ", cat: "strategy", url: "https://poki.com/en/g/checkers" },
+    { name: "Risk", emoji: "🗺️", img: "https://play-lh.googleusercontent.com/KFe-mT8MzAL_VhLJ7UKBM5kNG8TfJ1mCPWVw3P8T5K5hQ5Ri5Xgp7-8K3_D_pMC8A", cat: "strategy", url: "https://poki.com/en/g/risk" },
+    { name: "Clash Royale", emoji: "👑", img: "https://play-lh.googleusercontent.com/rIvHz-7b1kGiEkeRBnfaFE2tFgJgWdFHiQ8oGTCkjCGP_AHwQSBYt7MKkVnwpnbJdQ", cat: "strategy", url: "https://poki.com/en/g/clash-royale" },
+    { name: "Battleships", emoji: "🚢", img: "https://play-lh.googleusercontent.com/c2fOdwXqPOTPF5_PZ0-Lk_9Ij2qkpN4MAR2lYxGBYKjbL6_qxR6h_HE6C25VPcQ", cat: "strategy", url: "https://poki.com/en/g/battleships" },
+    { name: "Kingdoms", emoji: "⚔️", img: "https://play-lh.googleusercontent.com/ZIjrpveKtTEDJW_CwSU_A5JNJFf_xVOj3ue6fLeL8MCVGx7UoJCCZQ0f0HlREHAJfQ", cat: "strategy", url: "https://poki.com/en/g/kingdoms" },
+    { name: "Age of War", emoji: "🗡️", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9.png", cat: "strategy", url: "https://poki.com/en/g/age-of-war" },
+    { name: "Stick War", emoji: "⚔️", img: "https://img.poki.com/cdn-cgi/image/quality=78,width=600,height=600,fit=cover,f=auto/e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0.png", cat: "strategy", url: "https://poki.com/en/g/stick-war" },
+    { name: "Clicker Heroes", emoji: "🦸", img: "https://play-lh.googleusercontent.com/4ZW9x0Gxq5E8t3p4P6Y1hWrO2fLtdM4v2gT1YCd2H_J3f5e6c7d8a9b0c1d2e3f4", cat: "strategy", url: "https://poki.com/en/g/clicker-heroes" },
+];
+
+// ========================================
+// ENGINE
+// ========================================
+let currentCat = 'all';
+
+function buildGrid(list) {
+    const grid = document.getElementById('gameGrid');
+    const noRes = document.getElementById('noResults');
+    grid.querySelectorAll('.game-card').forEach(c => c.remove());
+
+    if (list.length === 0) { noRes.style.display = 'block'; return; }
+    noRes.style.display = 'none';
+
+    list.forEach(g => {
+        const card = document.createElement('div');
+        card.className = 'game-card';
+
+        let thumbContent;
+        if (g.img && g.img.length > 5) {
+            thumbContent = `<div class="game-thumb"><img src="${g.img}" alt="${g.name}" onerror="this.style.display='none';this.parentElement.textContent='${g.emoji}'"></div>`;
+        } else {
+            thumbContent = `<div class="game-thumb">${g.emoji}</div>`;
+        }
+
+        card.innerHTML = `
+            ${thumbContent}
+            <div class="play-overlay"><span>▶ PLAY</span></div>
+            <div class="game-info">
+                <div class="game-name">${g.emoji} ${g.name}</div>
+                <div class="game-cat">${g.cat.toUpperCase()}</div>
+            </div>
+        `;
+        card.onclick = () => openGame(g);
+        grid.appendChild(card);
+    });
+
+    document.getElementById('gameCount').textContent = list.length + ' Games';
+}
+
+function filterCat(cat, btn) {
+    currentCat = cat;
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('sectionTitle').textContent = cat === 'all' ? '🔥 All Games' : '🎮 ' + cat.charAt(0).toUpperCase() + cat.slice(1) + ' Games';
+    filterGames();
+}
+
+function filterGames() {
+    const s = document.getElementById('searchInput').value.toLowerCase();
+    let f = games.filter(g => {
+        const mc = currentCat === 'all' || g.cat === currentCat;
+        const ms = g.name.toLowerCase().includes(s);
+        return mc && ms;
+    });
+    buildGrid(f);
+}
+
+function openGame(g) {
+    document.getElementById('modalTitle').textContent = g.emoji + ' ' + g.name;
+    document.getElementById('gameFrame').src = g.url;
+    document.getElementById('modal').classList.add('open');
+}
+
+function closeGame() {
+    document.getElementById('modal').classList.remove('open');
+    document.getElementById('gameFrame').src = '';
+}
+
+function fullscreen() {
+    const f = document.getElementById('gameFrame');
+    if (f.requestFullscreen) f.requestFullscreen();
+    else if (f.webkitRequestFullscreen) f.webkitRequestFullscreen();
+}
+
+// PANIC BUTTON - Goes to Google Classroom
+function panic() {
+    closeGame();
+    window.location.replace('https://classroom.google.com');
+}
+
+// ESC = Panic
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') panic();
+    if (e.key === '`') panic(); // tilde key also works
+});
+
+// Initial
+buildGrid(games);
+</script>
+
+</body>
+</html>
